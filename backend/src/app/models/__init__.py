@@ -5,6 +5,7 @@ referenced by name, such as ``"EventParticipant"``) and that ``Base.metadata`` i
 for Alembic, regardless of which ``app.models`` module is imported first.
 """
 
+from app.models.auth import RefreshToken
 from app.models.base import Base
 from app.models.catalog import Competition, Competitor, EventKind, Nation, Sport
 from app.models.event import Event, EventParticipant
@@ -22,6 +23,7 @@ __all__ = [
     "EventKind",
     "EventParticipant",
     "Nation",
+    "RefreshToken",
     "Sport",
     "Subscription",
     "SyncState",
