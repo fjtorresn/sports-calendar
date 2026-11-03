@@ -387,8 +387,8 @@ there is no budget left, the task is **rescheduled** instead of failing.
 
 ### 5.4 Open decisions
 
-- **Authentication:** in-house (short-lived JWT access token + refresh token) or
-  an external provider. To be decided in an ADR at the start of the users phase.
+- ~~**Authentication:**~~ decided in [ADR 0006](adr/0006-authentication.md): in-house,
+  with Argon2id passwords, 15-minute JWT access tokens and rotating refresh tokens.
 - **Hosting:** to be decided in the deployment phase.
 
 ## 6. Load estimate
