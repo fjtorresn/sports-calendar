@@ -8,6 +8,7 @@ from app.ingestion.base import ProviderError
 from app.ingestion.runner import followed_competition_ids, sync_from_all_sources
 from app.ingestion.sync import SyncError
 from app.models import Competition
+from app.services import auth
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -47,3 +48,11 @@ def sync_competition_task(self, competition_id: int) -> str:
             return str(results)
     finally:
         lock.release()
+
+
+@celery_app.task
+def purge_refresh_tokens() -> int:
+    with SessionLocal() as db:
+        deleted = auth.purge_refresh_tokens(db)
+        db.commit()
+    return deleted
