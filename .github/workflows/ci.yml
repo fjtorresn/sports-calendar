@@ -59,6 +59,8 @@ jobs:
       ENVIRONMENT: test
       DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/sports_calendar_test
       REDIS_URL: redis://localhost:6379/0
+      # Test-only value; real secrets never live in the repository.
+      JWT_SECRET: test-secret-not-used-anywhere-else-0123456789
 
     steps:
       - uses: actions/checkout@v4
