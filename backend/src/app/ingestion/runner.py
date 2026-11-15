@@ -28,12 +28,11 @@ FRESHNESS = timedelta(hours=24)
 def followed_competition_ids(db: Session, subscription_id: int | None = None) -> set[int]:
     """Competitions with at least one direct or indirect subscriber (on-demand ingestion, design.md §3.3).
 
-    Indirect: a followed sport pulls in all its competitions; a followed competitor or
-    nation pulls in the competitions where it already has events. With ``subscription_id``,
-    only the competitions that one subscription involves.
+    Indirect: a followed competitor or nation pulls in the competitions where it already
+    has events. A subscription's sport only narrows, so it never adds competitions on its
+    own. With ``subscription_id``, only the competitions that one subscription involves.
     """
     direct = select(Subscription.competition_id).where(Subscription.competition_id.is_not(None))
-    by_sport = select(Competition.id).join(Subscription, Subscription.sport_id == Competition.sport_id)
     by_competitor = (
         select(Event.competition_id)
         .join(EventParticipant)
@@ -45,7 +44,7 @@ def followed_competition_ids(db: Session, subscription_id: int | None = None) ->
         .join(Competitor)
         .join(Subscription, Subscription.nation_id == Competitor.nation_id)
     )
-    queries = [direct, by_sport, by_competitor, by_nation]
+    queries = [direct, by_competitor, by_nation]
     if subscription_id is not None:
         queries = [q.where(Subscription.id == subscription_id) for q in queries]
     rows = db.scalars(union(*queries))

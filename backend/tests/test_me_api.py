@@ -16,6 +16,7 @@ from tests.factories import (
     make_competitor,
     make_event,
     make_event_kind,
+    make_nation,
     make_sport,
     make_subscription,
     make_user,
@@ -86,11 +87,14 @@ def test_subscribe_to_a_competitor_in_a_competition(db: Session, client: TestCli
 
 def test_subscribe_to_selected_kinds(db: Session, client: TestClient, auth_headers: dict) -> None:
     f1 = make_sport(db)
+    championship = make_competition(db, f1)
     race = make_event_kind(db, f1, "race")
     make_event_kind(db, f1, "practice", is_default=False)
 
     response = client.post(
-        "/api/v1/me/subscriptions", json={"sport_id": f1.id, "event_kind_ids": [race.id]}, headers=auth_headers
+        "/api/v1/me/subscriptions",
+        json={"competition_id": championship.id, "event_kind_ids": [race.id]},
+        headers=auth_headers,
     )
 
     assert [k["slug"] for k in response.json()["event_kinds"]] == ["race"]
@@ -100,9 +104,11 @@ def test_subscribe_to_selected_kinds(db: Session, client: TestClient, auth_heade
     "build_body",
     [
         pytest.param(lambda ids: {}, id="no filter"),
+        pytest.param(lambda ids: {"sport_id": ids["football"]}, id="sport alone"),
+        pytest.param(lambda ids: {"nation_id": ids["nation"]}, id="nation not offered yet"),
         pytest.param(lambda ids: {"event_kind_ids": [ids["race"]]}, id="kinds only"),
         pytest.param(
-            lambda ids: {"sport_id": ids["football"], "event_kind_ids": [ids["race"]]}, id="kind of another sport"
+            lambda ids: {"competition_id": ids["cl"], "event_kind_ids": [ids["race"]]}, id="kind of another sport"
         ),
         pytest.param(lambda ids: {"competition_id": ids["cl"], "competitor_id": ids["driver"]}, id="mixed sports"),
     ],
@@ -114,6 +120,7 @@ def test_invalid_subscriptions_are_rejected(db: Session, client: TestClient, aut
         "race": make_event_kind(db, f1, "race").id,
         "cl": make_competition(db, football).id,
         "driver": make_competitor(db, f1).id,
+        "nation": make_nation(db).id,
     }
 
     response = client.post("/api/v1/me/subscriptions", json=build_body(ids), headers=auth_headers)
@@ -128,9 +135,9 @@ def test_unknown_ids_give_404(client: TestClient, auth_headers: dict) -> None:
 
 
 def test_list_only_shows_my_subscriptions(db: Session, client: TestClient, auth_headers: dict, me: User) -> None:
-    sport = make_sport(db)
-    mine = make_subscription(db, me, sport_id=sport.id)
-    make_subscription(db, make_user(db), sport_id=sport.id)
+    competition = make_competition(db, make_sport(db))
+    mine = make_subscription(db, me, competition_id=competition.id)
+    make_subscription(db, make_user(db), competition_id=competition.id)
 
     response = client.get("/api/v1/me/subscriptions", headers=auth_headers)
 
@@ -138,7 +145,7 @@ def test_list_only_shows_my_subscriptions(db: Session, client: TestClient, auth_
 
 
 def test_delete_my_subscription(db: Session, client: TestClient, auth_headers: dict, me: User) -> None:
-    subscription = make_subscription(db, me, sport_id=make_sport(db).id)
+    subscription = make_subscription(db, me, competition_id=make_competition(db, make_sport(db)).id)
 
     assert client.delete(f"/api/v1/me/subscriptions/{subscription.id}", headers=auth_headers).status_code == 204
     assert client.get("/api/v1/me/subscriptions", headers=auth_headers).json() == []
@@ -146,7 +153,7 @@ def test_delete_my_subscription(db: Session, client: TestClient, auth_headers: d
 
 def test_someone_elses_subscription_looks_missing(db: Session, client: TestClient, auth_headers: dict) -> None:
     """BOLA/IDOR: guessing another user's id must not reveal or touch their data."""
-    theirs = make_subscription(db, make_user(db), sport_id=make_sport(db).id)
+    theirs = make_subscription(db, make_user(db), competition_id=make_competition(db, make_sport(db)).id)
 
     response = client.delete(f"/api/v1/me/subscriptions/{theirs.id}", headers=auth_headers)
 
@@ -159,17 +166,20 @@ def test_subscribing_syncs_only_stale_competitions(
     db: Session, client: TestClient, auth_headers: dict, enqueued: list[int]
 ) -> None:
     football = make_sport(db)
-    never_synced, synced_today, synced_last_week = (make_competition(db, football) for _ in range(3))
-    no_source = make_competition(db, football)
+    match = make_event_kind(db, football)
+    barcelona = make_competitor(db, football, "FC Barcelona")
+    never_synced, synced_today, synced_last_week, no_source = (make_competition(db, football) for _ in range(4))
+    for competition in (never_synced, synced_today, synced_last_week, no_source):
+        make_event(db, match, competition=competition, participants=(barcelona,))
+    make_competition(db, football)  # Barcelona doesn't play here: never synced for this subscription
     now = datetime.now(UTC)
     _with_source(db, never_synced)
     _with_source(db, synced_today, now - timedelta(hours=2))
     _with_source(db, synced_last_week, now - timedelta(days=7))
 
-    client.post("/api/v1/me/subscriptions", json={"sport_id": football.id}, headers=auth_headers)
+    client.post("/api/v1/me/subscriptions", json={"competitor_id": barcelona.id}, headers=auth_headers)
 
     assert enqueued == sorted([never_synced.id, synced_last_week.id])
-    assert no_source.id not in enqueued
 
 
 def test_subscription_changes_clear_the_cached_feed(
@@ -177,7 +187,8 @@ def test_subscription_changes_clear_the_cached_feed(
 ) -> None:
     cache.set(cache_key(me.ical_token), b"stale feed", 60)
 
-    created = client.post("/api/v1/me/subscriptions", json={"sport_id": make_sport(db).id}, headers=auth_headers)
+    competition = make_competition(db, make_sport(db))
+    created = client.post("/api/v1/me/subscriptions", json={"competition_id": competition.id}, headers=auth_headers)
     assert cache.data == {}
 
     cache.set(cache_key(me.ical_token), b"stale feed", 60)

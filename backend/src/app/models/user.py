@@ -40,9 +40,10 @@ class Subscription(TimestampMixin, Base):
 
     __tablename__ = "subscriptions"
     __table_args__ = (
-        # Enforced by the database, not just the API: a subscription needs at least one filter.
+        # Enforced by the database, not just the API. Sport only narrows: on its own it would
+        # mean thousands of events a season and syncing every competition of the sport.
         CheckConstraint(
-            "sport_id IS NOT NULL OR competition_id IS NOT NULL OR competitor_id IS NOT NULL OR nation_id IS NOT NULL",
+            "competition_id IS NOT NULL OR competitor_id IS NOT NULL OR nation_id IS NOT NULL",
             name="at_least_one_filter",
         ),
     )

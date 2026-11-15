@@ -73,7 +73,7 @@ uv run python -m app.scripts.seed            # catalog: football (13 competition
 uv run python -m app.scripts.sync --all      # real data from football-data.org and Jolpica
 uv run python -m app.scripts.user create --email me@example.com --timezone America/Santiago
 uv run python -m app.scripts.user follow --email me@example.com --competitor Barcelona
-uv run python -m app.scripts.user follow --email me@example.com --sport formula-1 --kinds qualifying,sprint,race
+uv run python -m app.scripts.user follow --email me@example.com --competition world-championship --kinds qualifying,sprint,race
 uv run python -m app.scripts.user list --email me@example.com   # prints your iCal URL
 ```
 
@@ -84,7 +84,8 @@ Or do the same from the browser, with no CLI: open **http://localhost:8000/docs*
    from `/docs` now carries your token.
 3. Find ids with `GET /api/v1/catalog/competitors?q=barcelona` and `GET /api/v1/catalog/sports`.
 4. `POST /api/v1/me/subscriptions`, e.g. `{"competitor_id": 50}` or
-   `{"sport_id": 4, "event_kind_ids": [4, 6]}`. Competitions not synced in the last 24 h
+   `{"competition_id": 4, "event_kind_ids": [4, 6]}` (ids from `/catalog/sports/{slug}/competitions`
+   and `/catalog/sports/{slug}/event-kinds`). Competitions not synced in the last 24 h
    are synced in the background right away.
 5. `GET /api/v1/me/calendar` for your events and `GET /api/v1/me/ical` for your iCal URL.
 

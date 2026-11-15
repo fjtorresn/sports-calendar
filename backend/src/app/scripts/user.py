@@ -3,7 +3,7 @@
 Examples:
   uv run python -m app.scripts.user create --email me@example.com --timezone America/Santiago
   uv run python -m app.scripts.user follow --email me@example.com --competitor Barcelona --competition champions-league
-  uv run python -m app.scripts.user follow --email me@example.com --sport formula-1 --kinds qualifying,sprint,race
+  uv run python -m app.scripts.user follow --email me@example.com --competition world-championship --kinds race
   uv run python -m app.scripts.user list --email me@example.com
   uv run python -m app.scripts.user unfollow --email me@example.com --id 3
   uv run python -m app.scripts.user rotate-token --email me@example.com
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
 
     follow = commands.add_parser("follow", help="add a subscription (all given filters must match)")
     follow.add_argument("--email", required=True)
-    follow.add_argument("--sport", help="sport slug, e.g. football, formula-1")
+    follow.add_argument("--sport", help="sport slug to narrow a competition or competitor, e.g. football")
     follow.add_argument("--competition", help="competition slug, e.g. champions-league")
     follow.add_argument("--competitor", help="team or athlete name, e.g. Barcelona")
     follow.add_argument("--kinds", help="comma-separated event kinds, e.g. qualifying,race")

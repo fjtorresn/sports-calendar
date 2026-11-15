@@ -229,8 +229,15 @@ erDiagram
 - An **empty** `subscription_event_kinds` means **all kinds**. The UI preselects
   the sport's default kinds (`event_kinds.is_default`; for F1: qualifying, sprint
   and race), so users only change what they want.
-- `nation_id`: events where a competitor from that nation takes part (national
-  teams, a country's tennis players).
+- `nation_id`: events where a competitor from that nation takes part (a country's
+  tennis players). Not to be confused with a **national team**, which is a competitor
+  and is followed with `competitor_id`. For club football, `nation = ESP` would mean
+  every Spanish club's matches, so the API doesn't offer the nation filter until a sport
+  needs it (tennis).
+- A subscription needs a **competition, competitor or nation** (CHECK
+  `at_least_one_filter`). The sport only **narrows** those (e.g. *nation = ARG* **and**
+  *sport = tennis*): a sport alone would mean thousands of events a season, and syncing
+  every competition of the sport. Formula 1 is followed through its competition.
 
 ### 4.4 The core query
 

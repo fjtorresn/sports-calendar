@@ -10,9 +10,10 @@ from app.models.enums import DataSource
 from tests.factories import make_competitor, make_event, make_event_kind, make_sport, make_user
 
 
-def test_subscription_requires_at_least_one_filter(db: Session) -> None:
+@pytest.mark.parametrize("sport_only", [False, True], ids=["no filter", "sport only"])
+def test_subscription_requires_a_competition_competitor_or_nation(db: Session, sport_only: bool) -> None:
     user = make_user(db)
-    db.add(Subscription(user_id=user.id))
+    db.add(Subscription(user_id=user.id, sport_id=make_sport(db).id if sport_only else None))
 
     with pytest.raises(IntegrityError, match="at_least_one_filter"):
         db.flush()

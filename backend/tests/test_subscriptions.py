@@ -52,7 +52,7 @@ def test_follow_competitor_in_competition(seeded: Session) -> None:
 def test_follow_f1_with_selected_kinds(seeded: Session) -> None:
     user = svc.create_user(seeded, "me@example.com")
 
-    subscription = svc.follow(seeded, user, sport="formula-1", kinds=["qualifying", "race"])
+    subscription = svc.follow(seeded, user, competition="world-championship", kinds=["qualifying", "race"])
 
     assert [k.slug for k in subscription.event_kinds] == ["qualifying", "race"]
 
@@ -61,7 +61,7 @@ def test_unknown_kind_lists_the_valid_ones(seeded: Session) -> None:
     user = svc.create_user(seeded, "me@example.com")
 
     with pytest.raises(svc.NotFoundError, match="valid kinds: .*race"):
-        svc.follow(seeded, user, sport="formula-1", kinds=["warmup"])
+        svc.follow(seeded, user, competition="world-championship", kinds=["warmup"])
 
 
 def test_ambiguous_competitor_lists_candidates(seeded: Session) -> None:
@@ -77,5 +77,12 @@ def test_ambiguous_competitor_lists_candidates(seeded: Session) -> None:
 def test_follow_needs_a_filter(db: Session) -> None:
     user = svc.create_user(db, "me@example.com")
 
-    with pytest.raises(ValueError, match="at least one"):
+    with pytest.raises(ValueError, match="needs a competition or a competitor"):
         svc.follow(db, user, kinds=["race"])
+
+
+def test_a_sport_alone_is_too_broad(seeded: Session) -> None:
+    user = svc.create_user(seeded, "me@example.com")
+
+    with pytest.raises(svc.InvalidInputError, match="too broad"):
+        svc.follow(seeded, user, sport="football")

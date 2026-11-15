@@ -136,12 +136,15 @@ def create_subscription(
 ) -> Subscription:
     """Create a subscription; every given filter must match (AND).
 
+    A sport only narrows another filter: on its own it would mean every event of the sport.
     The filters must agree on one sport (a tennis player inside a football competition
     would match nothing, so it's rejected instead of silently doing nothing), and the
     event kinds must belong to that sport.
     """
-    if not (sport_id or competition_id or competitor_id or nation_id):
-        raise InvalidInputError("A subscription needs at least one of sport, competition, competitor or nation")
+    if not (competition_id or competitor_id or nation_id):
+        raise InvalidInputError(
+            "A subscription needs a competition, a competitor or a nation; a sport alone is too broad"
+        )
 
     sport = _get(db, Sport, sport_id)
     competition = _get(db, Competition, competition_id)
@@ -186,8 +189,8 @@ def follow(
     kinds: list[str] | None = None,
 ) -> Subscription:
     """CLI flavour of ``create_subscription``: resolves slugs and names to ids first."""
-    if not (sport or competition or competitor):
-        raise InvalidInputError("A subscription needs at least one of sport, competition or competitor")
+    if not (competition or competitor):
+        raise InvalidInputError("A subscription needs a competition or a competitor; a sport alone is too broad")
 
     sport_row = _find_by_slug(db, Sport, sport) if sport else None
     sport_id = sport_row.id if sport_row else None
