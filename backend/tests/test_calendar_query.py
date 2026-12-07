@@ -114,10 +114,16 @@ def test_event_matched_by_several_subscriptions_appears_once(db: Session, world:
     assert calendar(db, world.user) == [world.barca_inter_ucl, world.barca_madrid_liga, world.madrid_inter_ucl]
 
 
-def test_sport_subscription_includes_every_event_of_the_sport(db: Session, world: World) -> None:
-    make_subscription(db, world.user, sport_id=world.f1_id)
+def test_competition_subscription_includes_every_event_of_the_competition(db: Session, world: World) -> None:
+    make_subscription(db, world.user, competition_id=world.f1_championship_id)
 
     assert calendar(db, world.user) == [world.f1_practice, world.f1_qualifying, world.f1_race]
+
+
+def test_sport_narrows_a_nation_subscription(db: Session, world: World) -> None:
+    make_subscription(db, world.user, nation_id=world.italy_id, sport_id=world.f1_id)
+
+    assert calendar(db, world.user) == []
 
 
 def test_event_kind_filter_keeps_only_selected_kinds(db: Session, world: World) -> None:
@@ -135,7 +141,7 @@ def test_nation_subscription_matches_events_with_a_competitor_from_that_nation(d
 
 
 def test_date_range_is_half_open(db: Session, world: World) -> None:
-    make_subscription(db, world.user, sport_id=world.football_id)
+    make_subscription(db, world.user, competitor_id=world.barcelona_id)
     end = world.barca_madrid_liga.start_time  # excluded: the range is [start, end)
 
     assert calendar(db, world.user, end=end) == [world.barca_inter_ucl]
@@ -143,6 +149,6 @@ def test_date_range_is_half_open(db: Session, world: World) -> None:
 
 def test_other_users_subscriptions_do_not_leak(db: Session, world: World) -> None:
     other = make_user(db)
-    make_subscription(db, other, sport_id=world.football_id)
+    make_subscription(db, other, competition_id=world.champions_league_id)
 
     assert calendar(db, world.user) == []

@@ -1,6 +1,6 @@
 # 0004 — iCal feed with a private token and TTL caching
 
-- **Status:** Accepted
+- **Status:** Accepted; caching partially superseded by [0007](0007-ical-cache-invalidation.md)
 - **Date:** 2026-10-21
 
 ## Context

@@ -23,5 +23,9 @@ celery_app.conf.update(
             "task": "app.workers.tasks.sync_followed_competitions",
             "schedule": crontab(hour=4, minute=0),
         },
+        "purge-refresh-tokens": {
+            "task": "app.workers.tasks.purge_refresh_tokens",
+            "schedule": crontab(hour=3, minute=30),
+        },
     },
 )

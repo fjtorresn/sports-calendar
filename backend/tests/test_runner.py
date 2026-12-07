@@ -21,15 +21,13 @@ def test_nothing_is_followed_without_subscriptions(db: Session) -> None:
     assert followed_competition_ids(db) == set()
 
 
-def test_direct_and_sport_subscriptions(db: Session) -> None:
-    football, f1 = make_sport(db), make_sport(db)
+def test_direct_subscriptions_and_a_narrowing_sport(db: Session) -> None:
+    football = make_sport(db)
     ucl, liga = make_competition(db, football), make_competition(db, football)
-    championship = make_competition(db, f1)
-    user = make_user(db)
-    make_subscription(db, user, competition_id=ucl.id)
-    make_subscription(db, user, sport_id=f1.id)
+    # The sport only narrows the competition: it must not pull in the rest of football.
+    make_subscription(db, make_user(db), competition_id=ucl.id, sport_id=football.id)
 
-    assert followed_competition_ids(db) == {ucl.id, championship.id}
+    assert followed_competition_ids(db) == {ucl.id}
     assert liga.id not in followed_competition_ids(db)
 
 

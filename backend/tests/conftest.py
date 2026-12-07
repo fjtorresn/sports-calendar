@@ -9,6 +9,7 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_sync_enqueuer
 from app.api.main import app
 from app.core.cache import get_cache
 from app.core.config import get_settings
@@ -78,6 +79,14 @@ class MemoryCache:
     def set(self, key: str, value: bytes, ttl_seconds: int) -> None:
         self.data[key] = value
 
+    def delete(self, key: str) -> None:
+        self.data.pop(key, None)
+
+    def incr(self, key: str, ttl_seconds: int) -> int:
+        count = int(self.data.get(key, b"0")) + 1
+        self.data[key] = str(count).encode()
+        return count
+
 
 @pytest.fixture
 def cache() -> MemoryCache:
@@ -85,11 +94,39 @@ def cache() -> MemoryCache:
 
 
 @pytest.fixture
-def client(db: Session, cache: MemoryCache) -> Iterator[TestClient]:
+def enqueued() -> list[int]:
+    """Competition ids the API asked to sync, instead of sending them to Celery."""
+    return []
+
+
+@pytest.fixture
+def client(db: Session, cache: MemoryCache, enqueued: list[int]) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_cache] = lambda: cache
+    app.dependency_overrides[get_sync_enqueuer] = lambda: enqueued.append
     try:
         with TestClient(app) as c:
             yield c
     finally:
         app.dependency_overrides.clear()
+
+
+PASSWORD = "correct horse battery"
+
+
+@pytest.fixture
+def login(client: TestClient):
+    """Register a user and return a function that logs them in, giving the token response."""
+
+    def _login(email: str = "me@example.com", password: str = PASSWORD) -> dict:
+        response = client.post("/api/v1/auth/token", data={"username": email, "password": password})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    return _login
+
+
+@pytest.fixture
+def auth_headers(client: TestClient, login) -> dict[str, str]:
+    client.post("/api/v1/auth/register", json={"email": "me@example.com", "password": PASSWORD})
+    return {"Authorization": f"Bearer {login()['access_token']}"}

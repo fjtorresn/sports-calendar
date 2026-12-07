@@ -229,8 +229,15 @@ erDiagram
 - An **empty** `subscription_event_kinds` means **all kinds**. The UI preselects
   the sport's default kinds (`event_kinds.is_default`; for F1: qualifying, sprint
   and race), so users only change what they want.
-- `nation_id`: events where a competitor from that nation takes part (national
-  teams, a country's tennis players).
+- `nation_id`: events where a competitor from that nation takes part (a country's
+  tennis players). Not to be confused with a **national team**, which is a competitor
+  and is followed with `competitor_id`. For club football, `nation = ESP` would mean
+  every Spanish club's matches, so the API doesn't offer the nation filter until a sport
+  needs it (tennis).
+- A subscription needs a **competition, competitor or nation** (CHECK
+  `at_least_one_filter`). The sport only **narrows** those (e.g. *nation = ARG* **and**
+  *sport = tennis*): a sport alone would mean thousands of events a season, and syncing
+  every competition of the sport. Formula 1 is followed through its competition.
 
 ### 4.4 The core query
 
@@ -387,8 +394,8 @@ there is no budget left, the task is **rescheduled** instead of failing.
 
 ### 5.4 Open decisions
 
-- **Authentication:** in-house (short-lived JWT access token + refresh token) or
-  an external provider. To be decided in an ADR at the start of the users phase.
+- ~~**Authentication:**~~ decided in [ADR 0006](adr/0006-authentication.md): in-house,
+  with Argon2id passwords, 15-minute JWT access tokens and rotating refresh tokens.
 - **Hosting:** to be decided in the deployment phase.
 
 ## 6. Load estimate

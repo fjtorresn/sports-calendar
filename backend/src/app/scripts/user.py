@@ -1,15 +1,17 @@
-"""Manage the MVP user and subscriptions from the command line (no sign-up/login yet).
+"""Manage users and subscriptions from the command line (the API offers the same through /docs).
 
 Examples:
   uv run python -m app.scripts.user create --email me@example.com --timezone America/Santiago
   uv run python -m app.scripts.user follow --email me@example.com --competitor Barcelona --competition champions-league
-  uv run python -m app.scripts.user follow --email me@example.com --sport formula-1 --kinds qualifying,sprint,race
+  uv run python -m app.scripts.user follow --email me@example.com --competition world-championship --kinds race
   uv run python -m app.scripts.user list --email me@example.com
   uv run python -m app.scripts.user unfollow --email me@example.com --id 3
   uv run python -m app.scripts.user rotate-token --email me@example.com
+  uv run python -m app.scripts.user set-password --email me@example.com   # then log in through the API
 """
 
 import argparse
+import getpass
 import sys
 
 from app.core.database import SessionLocal
@@ -27,12 +29,16 @@ def main(argv: list[str] | None = None) -> int:
 
     follow = commands.add_parser("follow", help="add a subscription (all given filters must match)")
     follow.add_argument("--email", required=True)
-    follow.add_argument("--sport", help="sport slug, e.g. football, formula-1")
+    follow.add_argument("--sport", help="sport slug to narrow a competition or competitor, e.g. football")
     follow.add_argument("--competition", help="competition slug, e.g. champions-league")
     follow.add_argument("--competitor", help="team or athlete name, e.g. Barcelona")
     follow.add_argument("--kinds", help="comma-separated event kinds, e.g. qualifying,race")
 
-    for name, help_text in (("list", "list subscriptions and the iCal URL"), ("rotate-token", "new iCal URL")):
+    for name, help_text in (
+        ("list", "list subscriptions and the iCal URL"),
+        ("rotate-token", "new iCal URL"),
+        ("set-password", "set the password used to log in through the API"),
+    ):
         sub = commands.add_parser(name, help=help_text)
         sub.add_argument("--email", required=True)
 
@@ -71,6 +77,13 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"Deleted subscription #{args.id}")
                 elif args.command == "rotate-token":
                     print(f"New iCal URL (the old one stops working): {svc.rotate_ical_token(db, user)}")
+                elif args.command == "set-password":
+                    # Prompted, never an argument: arguments end up in the shell history.
+                    password = getpass.getpass("New password: ")
+                    if password != getpass.getpass("Repeat it: "):
+                        raise svc.InvalidInputError("The passwords don't match")
+                    svc.set_password(db, user, password)
+                    print(f"Password set for {user.email}")
             db.commit()
         except ValueError as exc:
             print(f"Error: {exc}", file=sys.stderr)

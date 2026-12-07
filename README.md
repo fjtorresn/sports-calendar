@@ -41,10 +41,12 @@ Google/Apple ──► .ics feed  │  ▲
 ├── backend/             # API, models, migrations and ingestion (Python)
 │   ├── src/app/
 │   │   ├── api/         # HTTP endpoints (versioned under /api/v1)
-│   │   ├── core/        # Settings and database
+│   │   ├── core/        # Settings, database, cache and security primitives
 │   │   ├── models/      # SQLAlchemy models
 │   │   ├── schemas/     # Pydantic schemas (the API contract)
-│   │   └── workers/     # Celery and data source adapters
+│   │   ├── services/    # Domain logic shared by the API and the CLI
+│   │   ├── ingestion/   # Data source adapters and the sync
+│   │   └── workers/     # Celery tasks and schedule
 │   ├── alembic/         # Migrations
 │   └── tests/
 ├── frontend/            # Turborepo: apps/web and shared packages
@@ -71,9 +73,23 @@ uv run python -m app.scripts.seed            # catalog: football (13 competition
 uv run python -m app.scripts.sync --all      # real data from football-data.org and Jolpica
 uv run python -m app.scripts.user create --email me@example.com --timezone America/Santiago
 uv run python -m app.scripts.user follow --email me@example.com --competitor Barcelona
-uv run python -m app.scripts.user follow --email me@example.com --sport formula-1 --kinds qualifying,sprint,race
+uv run python -m app.scripts.user follow --email me@example.com --competition world-championship --kinds qualifying,sprint,race
 uv run python -m app.scripts.user list --email me@example.com   # prints your iCal URL
 ```
+
+Or do the same from the browser, with no CLI: open **http://localhost:8000/docs**, then
+
+1. `POST /api/v1/auth/register` with your email, a password (10+ characters) and time zone.
+2. Click **Authorize** (top right) and log in: the email goes in `username`. Every request
+   from `/docs` now carries your token.
+3. Find ids with `GET /api/v1/catalog/competitors?q=barcelona` and `GET /api/v1/catalog/sports`.
+4. `POST /api/v1/me/subscriptions`, e.g. `{"competitor_id": 50}` or
+   `{"competition_id": 4, "event_kind_ids": [4, 6]}` (ids from `/catalog/sports/{slug}/competitions`
+   and `/catalog/sports/{slug}/event-kinds`). Competitions not synced in the last 24 h
+   are synced in the background right away.
+5. `GET /api/v1/me/calendar` for your events and `GET /api/v1/me/ical` for your iCal URL.
+
+A user created from the CLI can log in after `uv run python -m app.scripts.user set-password --email me@example.com`.
 
 Open the iCal URL in a calendar app that can reach `localhost` (GNOME Calendar,
 Thunderbird, Apple Calendar on the same machine), or save it with `curl` and import the
@@ -113,8 +129,8 @@ cd frontend && npm install && npm run dev
 | 0. Foundation (CI, settings, local environment) | ✅ |
 | 1. Design | ✅ |
 | 2. Data model v2 and core calendar query | ✅ |
-| MVP: ingestion, CLI subscriptions, iCal feed | 🔄 In progress |
-| 3. Ingestion (football-data.org, Jolpica F1) | ⏳ |
-| 4. Users, subscriptions, calendar and iCal feed | ⏳ |
+| MVP: ingestion, CLI subscriptions, iCal feed | ✅ |
+| 3. Ingestion (football-data.org, Jolpica F1) | ✅ |
+| 4. Users, auth, subscriptions API | ✅ |
 | 5. Web | ⏳ |
 | 6. Deployment | ⏳ |

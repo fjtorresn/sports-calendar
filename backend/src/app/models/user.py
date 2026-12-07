@@ -4,7 +4,7 @@ from sqlalchemy import CheckConstraint, Column, ForeignKey, String, Table
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
-from app.models.catalog import EventKind
+from app.models.catalog import Competition, Competitor, EventKind, Nation, Sport
 
 
 def generate_ical_token() -> str:
@@ -16,7 +16,7 @@ class User(TimestampMixin, Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True)
-    # NULL until sign-up exists (phase 4); MVP users are created from the CLI.
+    # NULL for users created from the CLI without a password: they can't log in until they set one.
     hashed_password: Mapped[str | None] = mapped_column(String(255))
     # IANA name (e.g. "America/Santiago"); events are stored in UTC and converted for display.
     timezone: Mapped[str] = mapped_column(String(64), default="UTC", server_default="UTC")
@@ -40,9 +40,10 @@ class Subscription(TimestampMixin, Base):
 
     __tablename__ = "subscriptions"
     __table_args__ = (
-        # Enforced by the database, not just the API: a subscription needs at least one filter.
+        # Enforced by the database, not just the API. Sport only narrows: on its own it would
+        # mean thousands of events a season and syncing every competition of the sport.
         CheckConstraint(
-            "sport_id IS NOT NULL OR competition_id IS NOT NULL OR competitor_id IS NOT NULL OR nation_id IS NOT NULL",
+            "competition_id IS NOT NULL OR competitor_id IS NOT NULL OR nation_id IS NOT NULL",
             name="at_least_one_filter",
         ),
     )
@@ -55,5 +56,9 @@ class Subscription(TimestampMixin, Base):
     nation_id: Mapped[int | None] = mapped_column(ForeignKey("nations.id", ondelete="CASCADE"))
 
     user: Mapped[User] = relationship(back_populates="subscriptions")
+    sport: Mapped[Sport | None] = relationship()
+    competition: Mapped[Competition | None] = relationship()
+    competitor: Mapped[Competitor | None] = relationship()
+    nation: Mapped[Nation | None] = relationship()
     # Empty = every kind of the sport.
     event_kinds: Mapped[list[EventKind]] = relationship(secondary=subscription_event_kinds)
